@@ -1,0 +1,382 @@
+-- Correct Rayfield Library Loader
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+-- Create main window
+local Window = Rayfield:CreateWindow({
+    Name = "StockRise Toolkit",
+    LoadingTitle = "Stock Trading & Office Automation",
+    LoadingSubtitle = "by cz7 | Discord: diu9u",
+    ConfigurationSaving = {
+        Enabled = true,
+        FolderName = "StockRiseConfigs",
+        FileName = "cz7_AutoTrader"
+    }
+})
+
+-- Initialize services and variables
+local player = game:GetService("Players").LocalPlayer
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UIEvents = ReplicatedStorage:WaitForChild("UIEvents")
+local MainEvents = UIEvents:WaitForChild("Main")
+local GameplayEvents = ReplicatedStorage:WaitForChild("GameplayEvents")
+
+-- Verify BuyStocks remote exists
+local BuyStocksRemote = MainEvents:FindFirstChild("BuyStocks")
+if not BuyStocksRemote then
+    Rayfield:Notify({
+        Title = "⚠️ Remote Error",
+        Content = "BuyStocks remote not found! Script may not work.",
+        Duration = 6,
+        Image = 7733960981
+    })
+end
+
+-- Create Credits Tab
+local CreditsTab = Window:CreateTab("Credits & Support", 6023426915)  -- Using Discord icon ID
+
+CreditsTab:CreateSection("Developer Information")
+
+CreditsTab:CreateLabel("Script developed by: cz7")
+CreditsTab:CreateLabel("Discord: cz7#0001")
+CreditsTab:CreateLabel("Version: 4.1 (July 2025)")
+
+CreditsTab:CreateSection("Get Support")
+
+local discordLink = "https://discord.gg/N5ms8wvD"  -- Replace with your actual Discord link
+
+CreditsTab:CreateInput({
+    Name = "Discord Invite Link",
+    PlaceholderText = "Click Copy Button",
+    RemoveTextAfterFocusLost = false,
+    Text = discordLink,
+    Callback = function(Text)
+        -- Just to display, actual copy happens via button
+    end,
+})
+
+CreditsTab:CreateButton({
+    Name = "Copy Discord Link",
+    Callback = function()
+        setclipboard(discordLink)
+        Rayfield:Notify({
+            Title = "✅ Copied to Clipboard",
+            Content = "Discord invite link copied!\nPaste it in your browser to join.",
+            Duration = 5
+        })
+    end,
+})
+
+CreditsTab:CreateButton({
+    Name = "Join Discord Server",
+    Callback = function()
+        setclipboard(discordLink)
+        Rayfield:Notify({
+            Title = "📨 Discord Invite",
+            Content = "Link copied to clipboard!\nPaste it in your browser to join our community.",
+            Duration = 6
+        })
+    end,
+})
+
+-- Stock Trading Tab
+local StockTab = Window:CreateTab("Stock Trading", 4483361688)
+
+StockTab:CreateSection("cz7 Stock Toolkit")
+StockTab:CreateLabel("Version 4.1 | Developed by cz7")
+
+StockTab:CreateSection("Stock Operations")
+
+local StockInput = StockTab:CreateInput({
+    Name = "Stock Ticker",
+    PlaceholderText = "e.g., FLIIL",
+    RemoveTextAfterFocusLost = false,
+    Callback = function(Ticker)
+        _G.SelectedStock = Ticker:upper()
+    end,
+})
+
+StockTab:CreateSlider({
+    Name = "Purchase Quantity",
+    Range = {1, 10000},
+    Increment = 100,
+    Suffix = "Shares",
+    CurrentValue = 100,
+    Flag = "StockQuantity",
+    Callback = function(Value)
+        _G.StockQty = Value
+    end,
+})
+
+StockTab:CreateButton({
+    Name = "Buy Stock",
+    Callback = function()
+        if not _G.SelectedStock or not _G.StockQty then
+            Rayfield:Notify({
+                Title = "⚠️ Missing Information",
+                Content = "Please select a stock and quantity",
+                Duration = 3
+            })
+            return
+        end
+        
+        if not BuyStocksRemote then
+            Rayfield:Notify({
+                Title = "❌ Remote Missing",
+                Content = "BuyStocks remote not found!",
+                Duration = 5
+            })
+            return
+        end
+        
+        -- Create arguments based on your SimpleSpy capture
+        local args = {
+            [1] = _G.SelectedStock,
+            [2] = _G.StockQty
+        }
+        
+        -- Execute the trade
+        local success, message = pcall(function()
+            BuyStocksRemote:InvokeServer(unpack(args))
+        end)
+        
+        if success then
+            Rayfield:Notify({
+                Title = "✅ Purchase Executed",
+                Content = string.format("Bought %d shares of %s", _G.StockQty, _G.SelectedStock),
+                Duration = 5,
+                Image = 4483362458
+            })
+        else
+            Rayfield:Notify({
+                Title = "❌ Trade Failed",
+                Content = "Error: " .. tostring(message),
+                Duration = 6
+            })
+        end
+    end,
+})
+
+StockTab:CreateButton({
+    Name = "Quick Buy (Max Shares)",
+    Callback = function()
+        if not _G.SelectedStock then
+            Rayfield:Notify({
+                Title = "⚠️ Missing Information",
+                Content = "Please select a stock first",
+                Duration = 3
+            })
+            return
+        end
+        
+        -- Max shares transaction
+        local args = {
+            [1] = _G.SelectedStock,
+            [2] = 10000  -- Max shares based on your remote spy
+        }
+        
+        local success, message = pcall(function()
+            BuyStocksRemote:InvokeServer(unpack(args))
+        end)
+        
+        if success then
+            Rayfield:Notify({
+                Title = "📈 Max Purchase",
+                Content = string.format("Bought 10,000 shares of %s", _G.SelectedStock),
+                Duration = 5,
+                Image = 7733965352
+            })
+        else
+            Rayfield:Notify({
+                Title = "❌ Trade Failed",
+                Content = "Error: " .. tostring(message),
+                Duration = 6
+            })
+        end
+    end,
+})
+
+-- Office Management Tab
+local OfficeTab = Window:CreateTab("Office Tools", 7733960981)
+
+OfficeTab:CreateSection("cz7 Stock Toolkit")
+OfficeTab:CreateLabel("Version 4.1 | Developed by cz7")
+
+OfficeTab:CreateSection("Office Configuration")
+
+local BuildingInput = OfficeTab:CreateInput({
+    Name = "Building ID",
+    PlaceholderText = "e.g., 3",
+    RemoveTextAfterFocusLost = false,
+    Callback = function(Text)
+        _G.BuildingID = tonumber(Text) or 3
+    end,
+})
+
+local OfficeInput = OfficeTab:CreateInput({
+    Name = "Office ID",
+    PlaceholderText = "e.g., 1",
+    RemoveTextAfterFocusLost = false,
+    Callback = function(Text)
+        _G.OfficeID = tonumber(Text) or 1
+    end,
+})
+
+OfficeTab:CreateSection("Furniture Management")
+
+-- List of furniture items from your remote spy log
+local furnitureItems = {
+    "Worksets", "RXSE Chair", "Trading Dashboard", "Beanbag Chair", "Glass", 
+    "Couch", "Office Chair", "Diamond", "Basic Monitor", "Food Table", 
+    "Coffee Cup", "Book Shelf", "Trash Bin", "Coffee Maker", 
+    "RBLX Stock Visual Board", "Counter", "Wooden Z Table", "Normal Light", 
+    "Sun Flower", "Wooden L Table", "LED Keyboard", "Trade Visual Board", 
+    "Basic Square Carpet", "Marble Counter", "Workset", "Basic TV", 
+    "Golden Dollar Sign", "Gingerbread Cake", "Trading Bell", 
+    "Portfolio Value Leaderboard", "Rich Guy Painting", "Basic Long Carpet"
+}
+
+local SelectedFurniture
+OfficeTab:CreateDropdown({
+    Name = "Select Furniture",
+    Options = furnitureItems,
+    CurrentOption = "Trading Dashboard",
+    Flag = "FurnitureSelector",
+    Callback = function(Option)
+        SelectedFurniture = Option
+    end,
+})
+
+OfficeTab:CreateButton({
+    Name = "Sell Furniture",
+    Callback = function()
+        if not SelectedFurniture or not _G.BuildingID or not _G.OfficeID then
+            Rayfield:Notify({
+                Title = "⚠️ Configuration Error",
+                Content = "Please set Building ID, Office ID and select furniture",
+                Duration = 3
+            })
+            return
+        end
+        
+        -- Construct furniture path based on your remote spy findings
+        local furniturePath = string.format(
+            "Workspace.OfficeBuildings.%d.Offices.%d.Furniture.%s",
+            _G.BuildingID, _G.OfficeID, SelectedFurniture
+        )
+        
+        -- Traverse the path safely
+        local current = workspace
+        for _, part in ipairs({"OfficeBuildings", tostring(_G.BuildingID), "Offices", tostring(_G.OfficeID), "Furniture", SelectedFurniture}) do
+            current = current:FindFirstChild(part)
+            if not current then break end
+        end
+        
+        if current and current:FindFirstChild("Sell") then
+            current.Sell:FireServer()
+            Rayfield:Notify({
+                Title = "🛋️ Furniture Sold",
+                Content = "Sold "..SelectedFurniture,
+                Duration = 3
+            })
+        else
+            Rayfield:Notify({
+                Title = "❌ Error",
+                Content = "Furniture not found: "..SelectedFurniture,
+                Duration = 5
+            })
+        end
+    end,
+})
+
+-- Automation Tab
+local AutoTab = Window:CreateTab("Auto Features", 9747317032)
+
+AutoTab:CreateSection("cz7 Stock Toolkit")
+AutoTab:CreateLabel("Version 4.1 | Developed by cz7")
+
+AutoTab:CreateSection("Financial Automation")
+
+AutoTab:CreateToggle({
+    Name = "Auto-Collect Dividends",
+    CurrentValue = false,
+    Flag = "AutoDividends",
+    Callback = function(State)
+        _G.AutoDividends = State
+        while _G.AutoDividends do
+            pcall(function()
+                if UIEvents.Main:FindFirstChild("Dividend") then
+                    UIEvents.Main.Dividend:FireServer()
+                    Rayfield:Notify({
+                        Title = "💰 Dividend Collected",
+                        Content = "Passive income added to your account",
+                        Duration = 3
+                    })
+                end
+            end)
+            task.wait(300)  -- Every 5 minutes
+        end
+    end,
+})
+
+AutoTab:CreateToggle({
+    Name = "Auto-Update Crypto Prices",
+    CurrentValue = false,
+    Flag = "AutoCrypto",
+    Callback = function(State)
+        _G.AutoCrypto = State
+        while _G.AutoCrypto do
+            pcall(function()
+                if UIEvents.Main:FindFirstChild("UpdateCrypto") then
+                    UIEvents.Main.UpdateCrypto:FireServer()
+                end
+            end)
+            task.wait(60)  -- Every minute
+        end
+    end,
+})
+
+AutoTab:CreateSection("Bank Automation")
+
+AutoTab:CreateButton({
+    Name = "Collect Bank Interest",
+    Callback = function()
+        if UIEvents.Bank:FindFirstChild("UpdateBalance") then
+            UIEvents.Bank.UpdateBalance:FireServer()
+            Rayfield:Notify({
+                Title = "🏦 Bank Interest Collected",
+                Content = "Your balance has been updated",
+                Duration = 3
+            })
+        end
+    end,
+})
+
+-- Initialize with default values
+_G.BuildingID = 3
+_G.OfficeID = 1
+_G.SelectedStock = "FLIIL"  -- Default to your example stock
+_G.StockQty = 100
+
+-- Final UI initialization with cz7 branding
+Rayfield:Notify({
+    Title = "cz7's StockRise Toolkit",
+    Content = "Successfully loaded!\nJoin our Discord for updates and support",
+    Duration = 6,
+    Image = 6023426915,  -- Discord icon
+    Actions = {
+        Ignore = {
+            Name = "Close"
+        },
+        JoinDiscord = {
+            Name = "Copy Discord Link",
+            Callback = function()
+                setclipboard(discordLink)
+                Rayfield:Notify({
+                    Title = "✅ Copied to Clipboard",
+                    Content = "Discord invite link copied!",
+                    Duration = 3
+                })
+            end
+        }
+    }
+})
